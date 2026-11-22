@@ -6,3 +6,5 @@ kc-admin_crt/tls/privkey.pem
 !kc-admin_crt/tls/.gitignore
 realm-export/*.json
 db-backups/
+sheets-secrets.env
+sheets-secrets/

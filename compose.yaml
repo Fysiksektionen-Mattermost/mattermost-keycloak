@@ -70,6 +70,10 @@ services:
       KC_FEATURES: preview
     env_file:
       - ./keycloak-secrets.env
+      - path: ./sheets-secrets.env
+        required: false
+    volumes:
+      - ./sheets-secrets:/run/sheets-secrets:ro
     networks:
       - keycloak
     command: ["start", "--optimized"]

@@ -122,6 +122,66 @@ the current database; take and verify a separate backup first. If restoration
 fails, leave the services stopped until it succeeds. Test restores regularly
 in an isolated environment.
 
+## Google Sheets sync
+
+The optional Sheets sync exports **all** users in the `mattermost` realm,
+including disabled and service-account users. It replaces the values in one
+dedicated worksheet on every successful run; other worksheets and cell
+formatting are left intact. The first row contains the last sync time in UTC
+to the second; the second row contains column headers. Users are ordered by
+user ID. Standard user fields have their own columns; all attributes returned
+by Keycloak, including custom
+attributes, have `attribute:`-prefixed columns. Attribute cells contain JSON
+arrays to preserve multiple values. Values are written as text, not formulas.
+Credentials, roles, and group memberships are not exported.
+
+The first scheduled sync runs 10 minutes after Keycloak starts, then every
+10 minutes. A refresh is also queued immediately after a user is registered or
+created by an administrator. It reads committed users in a fresh Keycloak
+session, so it includes attributes written by the existing
+listeners in the creation transaction. Attributes added later, such as on
+e-mail verification or first login, appear on the next periodic sync.
+Refreshes are serialized; creations during a refresh cause another refresh.
+Failures are logged and retried at the next scheduled refresh. A restart can
+lose a pending immediate refresh, but the periodic sync reconciles it.
+
+The spreadsheet will contain personal and potentially sensitive user data.
+Limit its sharing, consider retention and access requirements, and protect the
+service-account key as a secret.
+
+1. Enable the Google Sheets API in a Google Cloud project, create a service
+   account and a JSON key, and share the spreadsheet with that service account
+   as an editor. Create an empty, dedicated worksheet in the spreadsheet.
+2. Copy `sheets-secrets.env.example` to `sheets-secrets.env`. Set the
+   spreadsheet ID (from its URL) and worksheet name. The file path in the
+   example refers to the mounted key inside the container.
+3. Place the service-account JSON key at
+   `sheets-secrets/service-account.json`. Restrict access to both the key and
+   `sheets-secrets.env`, while allowing the Keycloak container user to read the
+   key. Neither file should be committed or included in backups accessible to
+   unauthorized users.
+4. Start or recreate the stack:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+   The standard Compose file includes the Sheets configuration and requires
+   Docker Compose 2.24.0 or later for optional environment files. For local
+   development, use the development override as described above. The
+   scheduler is disabled when no Sheets settings are provided; incomplete
+   settings are logged as an error.
+5. In the `mattermost` realm, add `sheets-sync` under **Realm settings** →
+   **Events** → **Config** → **Event listeners**, without removing the
+   existing listeners. This enables immediate refresh after both
+   registration and administrative user creation. The periodic refresh runs
+   even if the listener is not enabled.
+
+Check `docker compose logs keycloak` for success and failure messages. The
+worker runs in one Keycloak process; do not enable it on multiple replicas
+against the same worksheet. No HTTP hook or extra nginx configuration is
+required.
+
 ## Mattermost user provisioning
 
 The image includes Keycloak event listeners that provision the

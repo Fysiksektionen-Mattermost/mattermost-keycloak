@@ -1,3 +1,4 @@
 se.fysiksektionen.keycloak.MattermostUsernameEventListenerFactory
 se.fysiksektionen.keycloak.MattermostUserIdEventListenerFactory
 se.fysiksektionen.keycloak.MattermostIntroductoryEmailEventListenerFactory
+se.fysiksektionen.keycloak.SheetsSyncEventListenerFactory

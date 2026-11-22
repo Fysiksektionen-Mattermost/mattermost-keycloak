@@ -5,6 +5,8 @@ target
 db-backups
 
 keycloak-secrets.env
+sheets-secrets.env
+sheets-secrets
 *.pem
 *.key
 *.crt
