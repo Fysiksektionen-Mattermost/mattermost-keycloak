@@ -7,6 +7,7 @@ Rootless Docker deployment of Keycloak with PostgreSQL and an nginx proxy.
 - **Keycloak** runs from the custom `Containerfile`.
 - **PostgreSQL** stores Keycloak state on the named
   `keycloak-postgres-data` volume. PostgreSQL has no published host port.
+- **Database backups** are saved on the production host in `db-backups/`.
 - **nginx** runs on the Compose network and proxies user traffic and
   local administrative traffic to Keycloak over the internal `keycloak`
   service name.
@@ -88,6 +89,38 @@ To import realm configuration at startup, place one or more Keycloak realm
 export JSON files in `realm-export/`. The directory is mounted read-only at
 `/opt/keycloak/data/import`, and `--import-realm` imports it when Keycloak
 starts. JSON realm exports are ignored by Git.
+
+## Database backups
+
+The production Compose stack automatically dumps the Keycloak database on
+startup and checks hourly for a new UTC day. It keeps the latest four daily
+backups and, from older backups, the newest one per ISO week for up to six
+weeks (at most ten backups total). After downtime, the next backup is made
+when the service starts; missed days are not recreated. The development
+override disables the backup service by default.
+
+Backups are PostgreSQL custom-format dumps in `./db-backups/`, relative to the
+project directory. The backup service restricts directory permissions and
+verifies each dump's table of contents before rotating older backups. Check
+`docker compose logs keycloak-db-backup` for failures. The dumps contain
+sensitive data; restrict host access and copy them securely to separate
+storage, since backups on the same host do not protect against host loss.
+
+To restore a backup, stop Keycloak, then restore into an empty database using
+the PostgreSQL tools, for example:
+
+```sh
+docker compose stop keycloak keycloak-db-backup
+docker compose exec -T keycloak-db dropdb -U keycloak --if-exists keycloak
+docker compose exec -T keycloak-db createdb -U keycloak keycloak
+docker compose exec -T keycloak-db pg_restore --exit-on-error -U keycloak -d keycloak < db-backups/keycloak-YYYY-MM-DD.dump
+docker compose start keycloak keycloak-db-backup
+```
+
+Replace the example filename with the backup to restore. Restoration replaces
+the current database; take and verify a separate backup first. If restoration
+fails, leave the services stopped until it succeeds. Test restores regularly
+in an isolated environment.
 
 ## Mattermost user provisioning
 
@@ -251,5 +284,5 @@ changing or removing them does not delete an already-created account.
   monitoring. Monitoring access should be limited to trusted local processes.
 - Image digest updates must be reviewed and tested before changing the pinned
   values.
-- There is no internal backup and restore procedure for the PostgreSQL volume
-  or the realm configuration, consider adding this.
+- Database dumps do not include external files or configuration such as
+  certificates, secrets, and realm export files; back those up separately.

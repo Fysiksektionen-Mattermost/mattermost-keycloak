@@ -5,3 +5,4 @@ kc-admin_crt/tls/*
 kc-admin_crt/tls/privkey.pem
 !kc-admin_crt/tls/.gitignore
 realm-export/*.json
+db-backups/

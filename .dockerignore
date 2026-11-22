@@ -2,6 +2,7 @@
 .github
 
 target
+db-backups
 
 keycloak-secrets.env
 *.pem

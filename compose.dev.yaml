@@ -1,4 +1,8 @@
 services:
+  keycloak-db-backup:
+    profiles:
+      - production-backups
+
   keycloak:
     environment:
       KC_HOSTNAME: https://kc-admin.localhost:9001

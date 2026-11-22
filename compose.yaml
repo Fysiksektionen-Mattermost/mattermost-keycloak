@@ -20,6 +20,36 @@ services:
       - keycloak
     container_name: keycloak-db
 
+  keycloak-db-backup:
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      BACKUP_DIR: /backups
+    env_file:
+      - ./keycloak-secrets.env
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while :; do
+          /bin/sh /scripts/backup-database.sh || echo "Database backup failed; will retry in one hour" >&2
+          sleep 3600
+        done
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    volumes:
+      - ./db-backups:/backups
+      - ./scripts/backup-database.sh:/scripts/backup-database.sh:ro
+    networks:
+      - keycloak
+
   keycloak:
     build:
       context: .
