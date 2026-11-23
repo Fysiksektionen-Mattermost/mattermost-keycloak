@@ -75,7 +75,7 @@ final class SheetsSync {
         return rows;
     }
 
-    void write(String spreadsheetId, String sheetName, String credentialsFile, List<List<String>> rows)
+    void write(String spreadsheetId, int sheetId, String credentialsFile, List<List<String>> rows)
             throws Exception {
         JsonNode credentials = JSON.readTree(Files.readString(Path.of(credentialsFile)));
         String token = accessToken(credentials);
@@ -84,7 +84,7 @@ final class SheetsSync {
         JsonNode properties = null;
         for (JsonNode sheet : spreadsheet.path("sheets")) {
             JsonNode candidate = sheet.path("properties");
-            if (sheetName.equals(candidate.path("title").asText())) {
+            if (candidate.path("sheetId").asInt(-1) == sheetId) {
                 properties = candidate;
                 break;
             }
@@ -94,7 +94,6 @@ final class SheetsSync {
                 || !properties.path("gridProperties").path("columnCount").isInt()) {
             throw new SyncException("Worksheet not found or is not a grid sheet");
         }
-        int sheetId = properties.path("sheetId").asInt();
         int rowCount = properties.path("gridProperties").path("rowCount").asInt();
         int columnCount = properties.path("gridProperties").path("columnCount").asInt();
         List<Object> requests = new ArrayList<>();

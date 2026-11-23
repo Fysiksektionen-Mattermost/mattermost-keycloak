@@ -153,8 +153,10 @@ service-account key as a secret.
    account and a JSON key, and share the spreadsheet with that service account
    as an editor. Create an empty, dedicated worksheet in the spreadsheet.
 2. Copy `sheets-secrets.env.example` to `sheets-secrets.env`. Set the
-   spreadsheet ID (from its URL) and worksheet name. The file path in the
-   example refers to the mounted key inside the container.
+   spreadsheet ID (from its URL) and the numeric sheet/tab ID. In Google
+   Sheets, open the target tab and copy the `gid` value from the URL fragment
+   (for example, `gid=123456789`). Set `SHEETS_SHEET_ID=123456789`. The file
+   path in the example refers to the mounted key inside the container.
 3. Place the service-account JSON key at
    `sheets-secrets/service-account.json`. Restrict access to both the key and
    `sheets-secrets.env`, while allowing the Keycloak container user to read the

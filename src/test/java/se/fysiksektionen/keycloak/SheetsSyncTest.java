@@ -98,7 +98,7 @@ class SheetsSyncTest {
             String base = "http://127.0.0.1:" + server.getAddress().getPort();
             SheetsSync sync = new SheetsSync(base + "/token", base + "/sheets/");
             Instant before = Instant.now().minusSeconds(1);
-            sync.write("id", "Users", credentials.toString(), List.of(List.of("name", "extra"), List.of("=1+1", "x")));
+            sync.write("id", 42, credentials.toString(), List.of(List.of("name", "extra"), List.of("=1+1", "x")));
             Instant after = Instant.now().plusSeconds(1);
             String[] jwt = assertion.get().split("\\.");
             Signature verifier = Signature.getInstance("SHA256withRSA");
@@ -126,10 +126,10 @@ class SheetsSyncTest {
             assertEquals("=1+1", replacement.path("rows").get(2).path("values").get(0)
                     .path("userEnteredValue").path("stringValue").asText());
             update.set(null);
-            assertThrows(IOException.class, () -> sync.write("id", "Missing", credentials.toString(), List.of(List.of("x"))));
+            assertThrows(IOException.class, () -> sync.write("id", 999, credentials.toString(), List.of(List.of("x"))));
             assertNull(update.get());
             failUpdate.set(true);
-            assertThrows(IOException.class, () -> sync.write("id", "Users", credentials.toString(), List.of(List.of("x"))));
+            assertThrows(IOException.class, () -> sync.write("id", 42, credentials.toString(), List.of(List.of("x"))));
         } finally {
             server.stop(0);
         }

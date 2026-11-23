@@ -33,22 +33,23 @@ public final class SheetsSyncEventListenerFactory implements EventListenerProvid
     @Override
     public void postInit(KeycloakSessionFactory factory) {
         String spreadsheetId = System.getenv("SHEETS_SPREADSHEET_ID");
-        String sheetName = System.getenv("SHEETS_WORKSHEET_NAME");
+        String sheetId = System.getenv("SHEETS_SHEET_ID");
         String credentials = System.getenv("SHEETS_SERVICE_ACCOUNT_FILE");
-        if (blank(spreadsheetId) && blank(sheetName) && blank(credentials)) {
+        if (blank(spreadsheetId) && blank(sheetId) && blank(credentials)) {
             return;
         }
         if (blank(spreadsheetId) || !spreadsheetId.matches("[a-zA-Z0-9_-]+")
-                || blank(sheetName) || blank(credentials)) {
+                || blank(sheetId) || !sheetId.matches("\\d+") || blank(credentials)) {
             LOG.error("Google Sheets sync is disabled: incomplete or invalid configuration");
             return;
         }
+        int numericSheetId = Integer.parseInt(sheetId);
         scheduler = new SheetsSyncScheduler(
-                () -> sync(factory, spreadsheetId, sheetName, credentials), Duration.ofMinutes(10));
+                () -> sync(factory, spreadsheetId, numericSheetId, credentials), Duration.ofMinutes(10));
         scheduler.start();
     }
 
-    private void sync(KeycloakSessionFactory factory, String spreadsheetId, String sheetName, String credentials) {
+    private void sync(KeycloakSessionFactory factory, String spreadsheetId, int sheetId, String credentials) {
         try {
             List<List<String>> rows = KeycloakModelUtils.runJobInTransactionWithResult(factory, session -> {
                 RealmModel realm = session.realms().getRealmByName(REALM);
@@ -64,7 +65,7 @@ public final class SheetsSyncEventListenerFactory implements EventListenerProvid
                     throw new UncheckedIOException(e);
                 }
             });
-            new SheetsSync().write(spreadsheetId, sheetName, credentials, rows);
+            new SheetsSync().write(spreadsheetId, sheetId, credentials, rows);
             LOG.infof("Google Sheets sync completed: %d users", rows.size() - 1);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
